@@ -1,6 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
 import { logError } from "../utils/log-error.js";
 import { Prisma } from "../generated/prisma/client.js";
+import { AppError } from "../utils/app-error.js";
 
 export function errorMiddleware(
   error: unknown,
@@ -12,6 +13,15 @@ export function errorMiddleware(
 
   if (res.headersSent) {
     next(error);
+    return;
+  }
+
+  if (error instanceof AppError) {
+    res.status(error.statusCode).json({
+      success: false,
+      message: error.message,
+      ...(error.errorCode ? { errorCode: error.errorCode } : {}),
+    });
     return;
   }
 

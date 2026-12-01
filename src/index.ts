@@ -1,5 +1,3 @@
-process.env.NODE_TLS_REJECT_UNAUTHORIZED = "0";
-
 import "dotenv/config";
 import dotenv from "dotenv";
 dotenv.config();
@@ -61,7 +59,11 @@ app.use(cookieParser());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-const sessionSecret = process.env.SESSION_SECRET;
+const sessionSecret =
+  process.env.SESSION_SECRET ??
+  (config.NODE_ENV === "development"
+    ? "learnify-local-session-secret"
+    : undefined);
 
 if (!sessionSecret) {
   throw new Error("SESSION_SECRET is missing from environment variables");
@@ -74,8 +76,8 @@ app.use(
     saveUninitialized: false,
     cookie: {
       httpOnly: true,
-      secure: false, // Localhost development only
-      sameSite: "lax",
+      secure: config.NODE_ENV === "production",
+      sameSite: config.NODE_ENV === "production" ? "none" : "lax",
     },
   }),
 );
