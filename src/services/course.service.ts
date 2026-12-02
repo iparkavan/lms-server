@@ -118,7 +118,7 @@ export const getCourseService = async (slug: string) => {
       },
       sections: {
         include: {
-          lectures: true,
+          lectures: { include: { video: true } },
           _count: {
             select: {
               lectures: true,
