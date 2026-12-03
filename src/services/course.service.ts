@@ -7,6 +7,10 @@ import { Prisma } from "../generated/prisma/client.js";
 
 export const getAllCoursesService = async () => {
   return prisma.course.findMany({
+    where: {
+      published: true,
+      status: "PUBLISHED",
+    },
     include: {
       category: true,
       instructor: {

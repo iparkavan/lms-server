@@ -60,7 +60,7 @@ export type CourseMinAggregateOutputType = {
   seoKeywords: string | null
   metaImage: string | null
   originalPrice: number | null
-  status: string | null
+  status: $Enums.CourseStatus | null
   promoVideo: string | null
   subtitle: string | null
   congratsMessage: string | null
@@ -89,7 +89,7 @@ export type CourseMaxAggregateOutputType = {
   seoKeywords: string | null
   metaImage: string | null
   originalPrice: number | null
-  status: string | null
+  status: $Enums.CourseStatus | null
   promoVideo: string | null
   subtitle: string | null
   congratsMessage: string | null
@@ -346,7 +346,7 @@ export type CourseGroupByOutputType = {
   metaImage: string | null
   metaSchema: runtime.JsonValue | null
   originalPrice: number
-  status: string
+  status: $Enums.CourseStatus
   promoVideo: string | null
   subtitle: string | null
   congratsMessage: string
@@ -402,7 +402,7 @@ export type CourseWhereInput = {
   metaImage?: Prisma.StringNullableFilter<"Course"> | string | null
   metaSchema?: Prisma.JsonNullableFilter<"Course">
   originalPrice?: Prisma.FloatFilter<"Course"> | number
-  status?: Prisma.StringFilter<"Course"> | string
+  status?: Prisma.EnumCourseStatusFilter<"Course"> | $Enums.CourseStatus
   promoVideo?: Prisma.StringNullableFilter<"Course"> | string | null
   subtitle?: Prisma.StringNullableFilter<"Course"> | string | null
   congratsMessage?: Prisma.StringFilter<"Course"> | string
@@ -485,7 +485,7 @@ export type CourseWhereUniqueInput = Prisma.AtLeast<{
   metaImage?: Prisma.StringNullableFilter<"Course"> | string | null
   metaSchema?: Prisma.JsonNullableFilter<"Course">
   originalPrice?: Prisma.FloatFilter<"Course"> | number
-  status?: Prisma.StringFilter<"Course"> | string
+  status?: Prisma.EnumCourseStatusFilter<"Course"> | $Enums.CourseStatus
   promoVideo?: Prisma.StringNullableFilter<"Course"> | string | null
   subtitle?: Prisma.StringNullableFilter<"Course"> | string | null
   congratsMessage?: Prisma.StringFilter<"Course"> | string
@@ -566,7 +566,7 @@ export type CourseScalarWhereWithAggregatesInput = {
   metaImage?: Prisma.StringNullableWithAggregatesFilter<"Course"> | string | null
   metaSchema?: Prisma.JsonNullableWithAggregatesFilter<"Course">
   originalPrice?: Prisma.FloatWithAggregatesFilter<"Course"> | number
-  status?: Prisma.StringWithAggregatesFilter<"Course"> | string
+  status?: Prisma.EnumCourseStatusWithAggregatesFilter<"Course"> | $Enums.CourseStatus
   promoVideo?: Prisma.StringNullableWithAggregatesFilter<"Course"> | string | null
   subtitle?: Prisma.StringNullableWithAggregatesFilter<"Course"> | string | null
   congratsMessage?: Prisma.StringWithAggregatesFilter<"Course"> | string
@@ -597,7 +597,7 @@ export type CourseCreateInput = {
   metaImage?: string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: number
-  status: string
+  status?: $Enums.CourseStatus
   promoVideo?: string | null
   subtitle?: string | null
   congratsMessage?: string
@@ -637,7 +637,7 @@ export type CourseUncheckedCreateInput = {
   metaImage?: string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: number
-  status: string
+  status?: $Enums.CourseStatus
   promoVideo?: string | null
   subtitle?: string | null
   congratsMessage?: string
@@ -673,7 +673,7 @@ export type CourseUpdateInput = {
   metaImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
   promoVideo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   congratsMessage?: Prisma.StringFieldUpdateOperationsInput | string
@@ -713,7 +713,7 @@ export type CourseUncheckedUpdateInput = {
   metaImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
   promoVideo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   congratsMessage?: Prisma.StringFieldUpdateOperationsInput | string
@@ -751,7 +751,7 @@ export type CourseCreateManyInput = {
   metaImage?: string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: number
-  status: string
+  status?: $Enums.CourseStatus
   promoVideo?: string | null
   subtitle?: string | null
   congratsMessage?: string
@@ -782,7 +782,7 @@ export type CourseUpdateManyMutationInput = {
   metaImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
   promoVideo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   congratsMessage?: Prisma.StringFieldUpdateOperationsInput | string
@@ -815,7 +815,7 @@ export type CourseUncheckedUpdateManyInput = {
   metaImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
   promoVideo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   congratsMessage?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1021,6 +1021,10 @@ export type EnumCourseLevelFieldUpdateOperationsInput = {
   set?: $Enums.CourseLevel
 }
 
+export type EnumCourseStatusFieldUpdateOperationsInput = {
+  set?: $Enums.CourseStatus
+}
+
 export type CourseUpdatelearningObjectivesInput = {
   set?: string[]
   push?: string | string[]
@@ -1167,7 +1171,7 @@ export type CourseCreateWithoutInstructorInput = {
   metaImage?: string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: number
-  status: string
+  status?: $Enums.CourseStatus
   promoVideo?: string | null
   subtitle?: string | null
   congratsMessage?: string
@@ -1205,7 +1209,7 @@ export type CourseUncheckedCreateWithoutInstructorInput = {
   metaImage?: string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: number
-  status: string
+  status?: $Enums.CourseStatus
   promoVideo?: string | null
   subtitle?: string | null
   congratsMessage?: string
@@ -1272,7 +1276,7 @@ export type CourseScalarWhereInput = {
   metaImage?: Prisma.StringNullableFilter<"Course"> | string | null
   metaSchema?: Prisma.JsonNullableFilter<"Course">
   originalPrice?: Prisma.FloatFilter<"Course"> | number
-  status?: Prisma.StringFilter<"Course"> | string
+  status?: Prisma.EnumCourseStatusFilter<"Course"> | $Enums.CourseStatus
   promoVideo?: Prisma.StringNullableFilter<"Course"> | string | null
   subtitle?: Prisma.StringNullableFilter<"Course"> | string | null
   congratsMessage?: Prisma.StringFilter<"Course"> | string
@@ -1303,7 +1307,7 @@ export type CourseCreateWithoutSectionsInput = {
   metaImage?: string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: number
-  status: string
+  status?: $Enums.CourseStatus
   promoVideo?: string | null
   subtitle?: string | null
   congratsMessage?: string
@@ -1342,7 +1346,7 @@ export type CourseUncheckedCreateWithoutSectionsInput = {
   metaImage?: string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: number
-  status: string
+  status?: $Enums.CourseStatus
   promoVideo?: string | null
   subtitle?: string | null
   congratsMessage?: string
@@ -1393,7 +1397,7 @@ export type CourseUpdateWithoutSectionsInput = {
   metaImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
   promoVideo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   congratsMessage?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1432,7 +1436,7 @@ export type CourseUncheckedUpdateWithoutSectionsInput = {
   metaImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
   promoVideo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   congratsMessage?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1467,7 +1471,7 @@ export type CourseCreateWithoutEnrollmentsInput = {
   metaImage?: string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: number
-  status: string
+  status?: $Enums.CourseStatus
   promoVideo?: string | null
   subtitle?: string | null
   congratsMessage?: string
@@ -1506,7 +1510,7 @@ export type CourseUncheckedCreateWithoutEnrollmentsInput = {
   metaImage?: string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: number
-  status: string
+  status?: $Enums.CourseStatus
   promoVideo?: string | null
   subtitle?: string | null
   congratsMessage?: string
@@ -1557,7 +1561,7 @@ export type CourseUpdateWithoutEnrollmentsInput = {
   metaImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
   promoVideo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   congratsMessage?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1596,7 +1600,7 @@ export type CourseUncheckedUpdateWithoutEnrollmentsInput = {
   metaImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
   promoVideo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   congratsMessage?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1631,7 +1635,7 @@ export type CourseCreateWithoutReviewsInput = {
   metaImage?: string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: number
-  status: string
+  status?: $Enums.CourseStatus
   promoVideo?: string | null
   subtitle?: string | null
   congratsMessage?: string
@@ -1670,7 +1674,7 @@ export type CourseUncheckedCreateWithoutReviewsInput = {
   metaImage?: string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: number
-  status: string
+  status?: $Enums.CourseStatus
   promoVideo?: string | null
   subtitle?: string | null
   congratsMessage?: string
@@ -1721,7 +1725,7 @@ export type CourseUpdateWithoutReviewsInput = {
   metaImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
   promoVideo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   congratsMessage?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1760,7 +1764,7 @@ export type CourseUncheckedUpdateWithoutReviewsInput = {
   metaImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
   promoVideo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   congratsMessage?: Prisma.StringFieldUpdateOperationsInput | string
@@ -1795,7 +1799,7 @@ export type CourseCreateWithoutCategoryInput = {
   metaImage?: string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: number
-  status: string
+  status?: $Enums.CourseStatus
   promoVideo?: string | null
   subtitle?: string | null
   congratsMessage?: string
@@ -1833,7 +1837,7 @@ export type CourseUncheckedCreateWithoutCategoryInput = {
   metaImage?: string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: number
-  status: string
+  status?: $Enums.CourseStatus
   promoVideo?: string | null
   subtitle?: string | null
   congratsMessage?: string
@@ -1895,7 +1899,7 @@ export type CourseCreateWithoutPaymentsInput = {
   metaImage?: string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: number
-  status: string
+  status?: $Enums.CourseStatus
   promoVideo?: string | null
   subtitle?: string | null
   congratsMessage?: string
@@ -1934,7 +1938,7 @@ export type CourseUncheckedCreateWithoutPaymentsInput = {
   metaImage?: string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: number
-  status: string
+  status?: $Enums.CourseStatus
   promoVideo?: string | null
   subtitle?: string | null
   congratsMessage?: string
@@ -1985,7 +1989,7 @@ export type CourseUpdateWithoutPaymentsInput = {
   metaImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
   promoVideo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   congratsMessage?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2024,7 +2028,7 @@ export type CourseUncheckedUpdateWithoutPaymentsInput = {
   metaImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
   promoVideo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   congratsMessage?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2059,7 +2063,7 @@ export type CourseCreateWithoutOrdersInput = {
   metaImage?: string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: number
-  status: string
+  status?: $Enums.CourseStatus
   promoVideo?: string | null
   subtitle?: string | null
   congratsMessage?: string
@@ -2098,7 +2102,7 @@ export type CourseUncheckedCreateWithoutOrdersInput = {
   metaImage?: string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: number
-  status: string
+  status?: $Enums.CourseStatus
   promoVideo?: string | null
   subtitle?: string | null
   congratsMessage?: string
@@ -2149,7 +2153,7 @@ export type CourseUpdateWithoutOrdersInput = {
   metaImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
   promoVideo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   congratsMessage?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2188,7 +2192,7 @@ export type CourseUncheckedUpdateWithoutOrdersInput = {
   metaImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
   promoVideo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   congratsMessage?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2224,7 +2228,7 @@ export type CourseCreateManyInstructorInput = {
   metaImage?: string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: number
-  status: string
+  status?: $Enums.CourseStatus
   promoVideo?: string | null
   subtitle?: string | null
   congratsMessage?: string
@@ -2255,7 +2259,7 @@ export type CourseUpdateWithoutInstructorInput = {
   metaImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
   promoVideo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   congratsMessage?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2293,7 +2297,7 @@ export type CourseUncheckedUpdateWithoutInstructorInput = {
   metaImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
   promoVideo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   congratsMessage?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2330,7 +2334,7 @@ export type CourseUncheckedUpdateManyWithoutInstructorInput = {
   metaImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
   promoVideo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   congratsMessage?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2362,7 +2366,7 @@ export type CourseCreateManyCategoryInput = {
   metaImage?: string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: number
-  status: string
+  status?: $Enums.CourseStatus
   promoVideo?: string | null
   subtitle?: string | null
   congratsMessage?: string
@@ -2393,7 +2397,7 @@ export type CourseUpdateWithoutCategoryInput = {
   metaImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
   promoVideo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   congratsMessage?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2431,7 +2435,7 @@ export type CourseUncheckedUpdateWithoutCategoryInput = {
   metaImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
   promoVideo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   congratsMessage?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2468,7 +2472,7 @@ export type CourseUncheckedUpdateManyWithoutCategoryInput = {
   metaImage?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   metaSchema?: Prisma.NullableJsonNullValueInput | runtime.InputJsonValue
   originalPrice?: Prisma.FloatFieldUpdateOperationsInput | number
-  status?: Prisma.StringFieldUpdateOperationsInput | string
+  status?: Prisma.EnumCourseStatusFieldUpdateOperationsInput | $Enums.CourseStatus
   promoVideo?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   subtitle?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   congratsMessage?: Prisma.StringFieldUpdateOperationsInput | string
@@ -2743,7 +2747,7 @@ export type $CoursePayload<ExtArgs extends runtime.Types.Extensions.InternalArgs
     metaImage: string | null
     metaSchema: runtime.JsonValue | null
     originalPrice: number
-    status: string
+    status: $Enums.CourseStatus
     promoVideo: string | null
     subtitle: string | null
     congratsMessage: string
@@ -3203,7 +3207,7 @@ export interface CourseFieldRefs {
   readonly metaImage: Prisma.FieldRef<"Course", 'String'>
   readonly metaSchema: Prisma.FieldRef<"Course", 'Json'>
   readonly originalPrice: Prisma.FieldRef<"Course", 'Float'>
-  readonly status: Prisma.FieldRef<"Course", 'String'>
+  readonly status: Prisma.FieldRef<"Course", 'CourseStatus'>
   readonly promoVideo: Prisma.FieldRef<"Course", 'String'>
   readonly subtitle: Prisma.FieldRef<"Course", 'String'>
   readonly congratsMessage: Prisma.FieldRef<"Course", 'String'>

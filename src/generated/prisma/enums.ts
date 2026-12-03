@@ -9,6 +9,19 @@
 * 🟢 You can import this file directly.
 */
 
+export const CourseStatus = {
+  DRAFT: 'DRAFT',
+  PENDING_REVIEW: 'PENDING_REVIEW',
+  APPROVED: 'APPROVED',
+  REJECTED: 'REJECTED',
+  PUBLISHED: 'PUBLISHED',
+  UNPUBLISHED: 'UNPUBLISHED',
+  ARCHIVED: 'ARCHIVED'
+} as const
+
+export type CourseStatus = (typeof CourseStatus)[keyof typeof CourseStatus]
+
+
 export const VideoStatus = {
   UPLOADED: 'UPLOADED',
   PROCESSING: 'PROCESSING',

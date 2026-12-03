@@ -120,7 +120,7 @@ model Course {
   metaImage          String?
   metaSchema         Json?
   originalPrice      Float             @default(500)
-  status             String
+  status             CourseStatus      @default(DRAFT)
   promoVideo         String?
   subtitle           String?
   congratsMessage    String            @default("Congratulations! You've completed the course. We hope you've gained valuable knowledge and skills.")
@@ -274,7 +274,7 @@ model Payment {
   userId           String
   courseId         String
   amount           Float
-  currency         String         @default("USD")
+  currency         String         @default("INR")
   paymentStatus    PaymentStatus  @default(PENDING)
   createdAt        DateTime       @default(now())
   orderId          String?
@@ -295,7 +295,7 @@ model Order {
   userId          String
   courseId        String
   amount          Float
-  currency        String      @default("USD")
+  currency        String      @default("INR")
   status          OrderStatus @default(PENDING)
   createdAt       DateTime    @default(now())
   updatedAt       DateTime    @updatedAt
@@ -335,6 +335,16 @@ model ContactMessage {
   userAgent String?
   status    ContactStatus @default(PENDING)
   createdAt DateTime      @default(now())
+}
+
+enum CourseStatus {
+  DRAFT
+  PENDING_REVIEW
+  APPROVED
+  REJECTED
+  PUBLISHED
+  UNPUBLISHED
+  ARCHIVED
 }
 
 enum VideoStatus {
