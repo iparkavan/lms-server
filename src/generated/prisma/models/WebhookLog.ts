@@ -181,13 +181,13 @@ export type WebhookLogOrderByWithRelationInput = {
 
 export type WebhookLogWhereUniqueInput = Prisma.AtLeast<{
   id?: string
+  eventId?: string
   AND?: Prisma.WebhookLogWhereInput | Prisma.WebhookLogWhereInput[]
   OR?: Prisma.WebhookLogWhereInput[]
   NOT?: Prisma.WebhookLogWhereInput | Prisma.WebhookLogWhereInput[]
-  eventId?: Prisma.StringNullableFilter<"WebhookLog"> | string | null
   payload?: Prisma.JsonFilter<"WebhookLog">
   createdAt?: Prisma.DateTimeFilter<"WebhookLog"> | Date | string
-}, "id">
+}, "id" | "eventId">
 
 export type WebhookLogOrderByWithAggregationInput = {
   id?: Prisma.SortOrder

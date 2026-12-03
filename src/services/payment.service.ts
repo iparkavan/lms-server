@@ -1,273 +1,282 @@
-// import { prisma } from "../config/prisma.config";
-import { razorpayConfig } from "../config/razorpay.config.js";
-import crypto from "crypto";
+import { Prisma } from "../generated/prisma/client.js";
 import { prisma } from "../lib/schema.js";
+import { config } from "../config/app.config.js";
+import { BadRequestException, ConflictException, NotFoundException } from "../utils/app-error.js";
+import { PaymentGatewayName, PaymentProvider } from "./payment-providers/payment-provider.js";
+import { razorpayProvider } from "./payment-providers/razorpay.provider.js";
 
-// Create a payment for an order
+const paymentProviders: Partial<Record<PaymentGatewayName, PaymentProvider>> = {
+  RAZORPAY: razorpayProvider,
+};
+
+function getPaymentProvider(gateway: PaymentGatewayName) {
+  const provider = paymentProviders[gateway];
+  if (!provider) throw new BadRequestException(`The ${gateway} payment provider is not configured yet`);
+  return provider;
+}
+
+const toMinorUnits = (amount: number) => Math.round(amount * 100);
+
 export const createPaymentService = async (
   userId: string,
   courseId: string,
-  gateway: "RAZORPAY",
+  gateway: PaymentGatewayName,
 ) => {
-  // 1️⃣ Fetch course
+  const provider = getPaymentProvider(gateway);
   const course = await prisma.course.findUnique({ where: { id: courseId } });
-  if (!course) throw new Error("Course not found");
+  if (!course || !course.published) throw new NotFoundException("Published course not found");
+  if (!Number.isFinite(course.price) || course.price <= 0) {
+    throw new BadRequestException("Course price must be greater than zero to start checkout");
+  }
 
-  // 2️⃣ Create order
+  const existingEnrollment = await prisma.enrollment.findUnique({
+    where: { userId_courseId: { userId, courseId } },
+    select: { id: true },
+  });
+  if (existingEnrollment) throw new ConflictException("You are already enrolled in this course");
+
+  const currency = "INR";
   const order = await prisma.order.create({
-    data: {
-      userId,
-      courseId,
-      amount: course.price,
-      currency: "INR",
-      status: "PENDING",
-    },
+    data: { userId, courseId, amount: course.price, currency, status: "PENDING" },
   });
 
-  // 3️⃣ Gateway-specific payment creation
-  let paymentGatewayData: {
-    id: string;
-    amount: number;
-    currency: string;
-  } | null = null;
-
-  if (gateway === "RAZORPAY") {
-    const options = {
-      amount: course.price * 100, // Razorpay expects amount in paise
-      currency: "INR",
-      receipt: `order_rcpt_${order.id}`,
-    };
-
-    const razorpayOrder = await razorpayConfig.orders.create(options); // ✅ now defined
-
-    const payment = await prisma.payment.create({
-      data: {
-        userId: userId,
-        courseId: course.id,
-        orderId: order.id,
-        amount: course.price,
-        currency: "INR",
-        paymentStatus: "PENDING",
-        transactionId: "txn_" + order.id,
-        gateway: "RAZORPAY",
-        gatewayOrderId: razorpayOrder.id,
-      },
+  try {
+    const gatewayOrder = await provider.createOrder({
+      amount: toMinorUnits(course.price),
+      currency,
+      receipt: `course_${order.id}`,
     });
 
-    paymentGatewayData = {
-      id: razorpayOrder.id,
-      amount: course.price,
-      currency: "INR",
-    };
-  }
+    const savedOrder = await prisma.$transaction(async (tx) => {
+      const updatedOrder = await tx.order.update({
+        where: { id: order.id },
+        data: { razorpayOrderId: gatewayOrder.id },
+      });
+      await tx.payment.create({
+        data: {
+          userId,
+          courseId,
+          orderId: order.id,
+          amount: course.price,
+          currency,
+          paymentStatus: "PENDING",
+          transactionId: `txn_${order.id}`,
+          gateway,
+          gatewayOrderId: gatewayOrder.id,
+        },
+      });
+      return updatedOrder;
+    });
 
-  return { order, paymentGatewayData };
+    return {
+      order: savedOrder,
+      paymentGatewayData: {
+        gateway,
+        id: gatewayOrder.id,
+        amount: gatewayOrder.amount,
+        currency: gatewayOrder.currency,
+        publicKey: gatewayOrder.publicKey,
+      },
+    };
+  } catch (error) {
+    await prisma.order.update({
+      where: { id: order.id },
+      data: { status: "FAILED" },
+    }).catch(() => undefined);
+    throw error;
+  }
 };
 
-// Verify Razorpay payment
-export const verifyRazorpayPaymentService = async (data: {
-  razorpay_order_id: string;
-  razorpay_payment_id: string;
-  razorpay_signature: string;
-}) => {
-  const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = data;
+export const verifyPaymentService = async (
+  userId: string,
+  gateway: PaymentGatewayName,
+  checkoutData: unknown,
+) => {
+  const provider = getPaymentProvider(gateway);
+  const gatewayOrderId = provider.getOrderId(checkoutData);
+  if (!gatewayOrderId) throw new BadRequestException("Checkout response is missing its order ID");
 
-  // 1️⃣ Validate signature correctly
-  const body = razorpay_order_id + "|" + razorpay_payment_id;
-  const expectedSignature = crypto
-    .createHmac("sha256", process.env.RAZORPAY_KEY_SECRET!)
-    .update(body)
-    .digest("hex");
+  const payment = await prisma.payment.findFirst({
+    where: { gateway, gatewayOrderId },
+    include: { order: true },
+  });
+  if (!payment?.order || payment.userId !== userId) {
+    throw new NotFoundException("Payment order not found for this user");
+  }
+  if (payment.order.razorpayOrderId !== gatewayOrderId) {
+    throw new BadRequestException("Payment order does not match the stored order");
+  }
+  if (payment.paymentStatus === "REFUNDED" || payment.order.status === "REFUNDED") {
+    throw new ConflictException("This order has already been refunded");
+  }
+  const verifiedPayment = await provider.verifyPayment({
+    orderId: payment.order.razorpayOrderId,
+    checkoutData,
+    expectedAmount: toMinorUnits(payment.amount),
+    expectedCurrency: payment.currency,
+  });
 
-  if (expectedSignature !== razorpay_signature) {
-    throw new Error("Invalid payment signature");
+  if (payment.paymentStatus === "SUCCESS") {
+    if (payment.gatewayPaymentId !== verifiedPayment.id) {
+      throw new ConflictException("A different payment has already completed this order");
+    }
+    return { success: true, orderId: payment.orderId };
   }
 
-  // 2️⃣ Find the payment using gatewayOrderId
-  const payRecord = await prisma.payment.findFirst({
-    where: { gatewayOrderId: razorpay_order_id },
+  await prisma.$transaction(async (tx) => {
+    const latestPayment = await tx.payment.findUnique({ where: { id: payment.id } });
+    if (!latestPayment) throw new NotFoundException("Payment record not found");
+    if (latestPayment.paymentStatus === "REFUNDED") {
+      throw new ConflictException("This order has already been refunded");
+    }
+    if (latestPayment.paymentStatus === "SUCCESS" && latestPayment.gatewayPaymentId !== verifiedPayment.id) {
+      throw new ConflictException("A different payment has already completed this order");
+    }
+
+    await tx.payment.update({
+      where: { id: latestPayment.id },
+      data: { paymentStatus: "SUCCESS", gatewayPaymentId: verifiedPayment.id },
+    });
+    await tx.order.update({
+      where: { id: payment.orderId! },
+      data: { status: "SUCCESS", paymentId: verifiedPayment.id },
+    });
+    await tx.enrollment.upsert({
+      where: { userId_courseId: { userId: payment.userId, courseId: payment.courseId } },
+      create: { userId: payment.userId, courseId: payment.courseId },
+      update: {},
+    });
   });
 
-  if (!payRecord) {
-    throw new Error("Payment not found");
-  }
+  return { success: true, orderId: payment.orderId };
+};
 
-  // 3️⃣ Update Payment → SUCCESS
-  await prisma.payment.update({
-    where: { id: payRecord.id },
-    data: {
-      paymentStatus: "SUCCESS",
-      gatewayPaymentId: razorpay_payment_id,
-    },
-  });
-
-  // 4️⃣ Update Order → SUCCESS
-  const order = await prisma.order.update({
-    where: { id: payRecord.orderId! },
-    data: { status: "SUCCESS" },
-  });
-
-  // 5️⃣ Create or Upsert Enrollment
-  await prisma.enrollment.upsert({
-    where: {
-      userId_courseId: {
-        userId: order.userId,
-        courseId: order.courseId,
-      },
-    },
-    create: { userId: order.userId, courseId: order.courseId },
-    update: {},
-  });
-
-  return { success: true };
+type RazorpayEvent = {
+  id?: string;
+  event?: string;
+  payload?: {
+    payment?: { entity?: { id?: string; order_id?: string; amount?: number; currency?: string } };
+    order?: { entity?: { id?: string } };
+    refund?: { entity?: { id?: string; payment_id?: string; amount?: number } };
+  };
 };
 
 export const handleRazorpayWebhookService = async (
   rawBody: Buffer,
   signature: string,
+  eventHeaderId?: string,
 ) => {
-  const webhookSecret = process.env.RAZORPAY_WEBHOOK_SECRET!;
-  const expectedSignature = crypto
-    .createHmac("sha256", webhookSecret)
-    .update(rawBody)
-    .digest("hex");
-
-  if (signature !== expectedSignature) {
-    throw new Error("Invalid webhook signature");
+  if (!Buffer.isBuffer(rawBody) || !rawBody.length) {
+    throw new BadRequestException("Webhook request body must be the raw JSON payload");
+  }
+  const provider = getPaymentProvider("RAZORPAY");
+  if (!provider.verifyWebhook(rawBody, signature)) {
+    throw new BadRequestException("Invalid Razorpay webhook signature");
   }
 
-  const event = JSON.parse(rawBody.toString());
+  let event: RazorpayEvent;
+  try {
+    event = JSON.parse(rawBody.toString("utf8")) as RazorpayEvent;
+  } catch {
+    throw new BadRequestException("Invalid webhook JSON payload");
+  }
+  if (!event.event) throw new BadRequestException("Webhook event name is missing");
+  const eventId = eventHeaderId || event.id || null;
 
-  // Log webhook
-  await prisma.webhookLog.create({
-    data: { eventId: event.id, payload: event },
-  });
+  try {
+    await prisma.$transaction(async (tx) => {
+      if (eventId) {
+        const duplicate = await tx.webhookLog.findFirst({ where: { eventId }, select: { id: true } });
+        if (duplicate) return;
+      }
+      await tx.webhookLog.create({ data: { eventId, payload: event as Prisma.InputJsonValue } });
 
-  switch (event.event) {
-    case "payment.captured": {
-      const paymentId = event.payload.payment.entity.id;
-      const orderId = event.payload.payment.entity.order_id;
+      if (event.event === "payment.captured" || event.event === "order.paid") {
+        const gatewayPayment = event.payload?.payment?.entity;
+        const gatewayOrderId = gatewayPayment?.order_id || event.payload?.order?.entity?.id;
+        const gatewayPaymentId = gatewayPayment?.id;
+        if (!gatewayOrderId || !gatewayPaymentId) return;
 
-      // Update payment
-      const payment = await prisma.payment.updateMany({
-        where: { gatewayOrderId: orderId },
-        data: { paymentStatus: "SUCCESS", gatewayPaymentId: paymentId },
-      });
+        const localPayment = await tx.payment.findFirst({
+          where: { gateway: "RAZORPAY", gatewayOrderId },
+        });
+        if (!localPayment || localPayment.paymentStatus === "REFUNDED") return;
+        if (
+          gatewayPayment?.amount !== toMinorUnits(localPayment.amount) ||
+          gatewayPayment?.currency !== localPayment.currency
+        ) return;
 
-      // Update order
-      await prisma.order.updateMany({
-        where: { razorpayOrderId: orderId },
-        data: { status: "SUCCESS" },
-      });
-
-      // Create enrollment
-      const order = await prisma.order.findUnique({
-        where: { razorpayOrderId: orderId },
-      });
-      if (order) {
-        await prisma.enrollment.upsert({
-          where: {
-            userId_courseId: { userId: order.userId, courseId: order.courseId },
-          },
+        await tx.payment.update({
+          where: { id: localPayment.id },
+          data: { paymentStatus: "SUCCESS", gatewayPaymentId },
+        });
+        if (!localPayment.orderId) return;
+        const order = await tx.order.update({
+          where: { id: localPayment.orderId },
+          data: { status: "SUCCESS", paymentId: gatewayPaymentId },
+        });
+        await tx.enrollment.upsert({
+          where: { userId_courseId: { userId: order.userId, courseId: order.courseId } },
           create: { userId: order.userId, courseId: order.courseId },
           update: {},
         });
-      }
-      break;
-    }
-
-    case "payment.failed": {
-      const failedOrderId = event.payload.payment.entity.order_id;
-      await prisma.order.updateMany({
-        where: { razorpayOrderId: failedOrderId },
-        data: { status: "FAILED" },
-      });
-      await prisma.payment.updateMany({
-        where: { gatewayOrderId: failedOrderId },
-        data: { paymentStatus: "FAILED" },
-      });
-      break;
-    }
-
-    case "refund.processed": {
-      const refund = event.payload.refund.entity;
-
-      // Fetch the payment to get orderId
-      const payment = await prisma.payment.findFirst({
-        where: { gatewayPaymentId: refund.payment_id },
-      });
-
-      await prisma.payment.updateMany({
-        where: { gatewayPaymentId: refund.payment_id },
-        data: { paymentStatus: "REFUNDED", refundId: refund.id },
-      });
-
-      if (payment?.orderId) {
-        const refundedOrder = await prisma.order.update({
-          where: { id: payment.orderId },
-          data: { status: "REFUNDED", refundId: refund.id },
+      } else if (event.event === "payment.failed") {
+        const gatewayPayment = event.payload?.payment?.entity;
+        const gatewayOrderId = gatewayPayment?.order_id;
+        if (!gatewayOrderId) return;
+        const localPayment = await tx.payment.findFirst({
+          where: { gateway: "RAZORPAY", gatewayOrderId },
         });
-
-        await prisma.enrollment.deleteMany({
-          where: {
-            userId: refundedOrder.userId,
-            courseId: refundedOrder.courseId,
-          },
+        if (!localPayment || ["SUCCESS", "REFUNDED"].includes(localPayment.paymentStatus)) return;
+        await tx.payment.updateMany({
+          where: { id: localPayment.id, paymentStatus: "PENDING" },
+          data: { paymentStatus: "FAILED" },
         });
+        if (localPayment.orderId) {
+          await tx.order.updateMany({
+            where: { id: localPayment.orderId, status: "PENDING" },
+            data: { status: "FAILED" },
+          });
+        }
+      } else if (event.event === "refund.processed") {
+        const refund = event.payload?.refund?.entity;
+        if (!refund?.id || !refund.payment_id) return;
+        const localPayment = await tx.payment.findFirst({
+          where: { gateway: "RAZORPAY", gatewayPaymentId: refund.payment_id },
+        });
+        if (!localPayment) return;
+        const isFullRefund = (refund.amount ?? 0) >= toMinorUnits(localPayment.amount);
+        await tx.payment.update({
+          where: { id: localPayment.id },
+          data: { refundId: refund.id, ...(isFullRefund ? { paymentStatus: "REFUNDED" as const } : {}) },
+        });
+        if (isFullRefund && localPayment.orderId) {
+          const order = await tx.order.update({
+            where: { id: localPayment.orderId },
+            data: { status: "REFUNDED", refundId: refund.id },
+          });
+          await tx.enrollment.deleteMany({ where: { userId: order.userId, courseId: order.courseId } });
+        }
       }
-      break;
+    });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002" && eventId) {
+      return { success: true, duplicate: true };
     }
-
-    default:
-      console.log("Unhandled webhook event:", event.event);
+    throw error;
   }
 
-  return { success: true };
+  return { success: true, duplicate: false };
 };
 
 export const refundPayment = async (paymentId: string) => {
-  // 1️⃣ Fetch payment
   const payment = await prisma.payment.findUnique({ where: { id: paymentId } });
-  if (!payment) throw new Error("Payment not found");
-  if (payment.paymentStatus !== "SUCCESS")
-    throw new Error("Payment not successful");
+  if (!payment) throw new NotFoundException("Payment not found");
+  if (payment.paymentStatus !== "SUCCESS") throw new BadRequestException("Payment is not successful");
+  if (!payment.gatewayPaymentId) throw new BadRequestException("Payment has no gateway transaction ID");
 
-  if (!payment.gatewayPaymentId) throw new Error("No gateway payment ID found");
-
-  // 2️⃣ Call Razorpay refund API
-  const refund = await razorpayConfig.payments.refund(
-    payment.gatewayPaymentId,
-    {
-      amount: payment.amount * 100, // in paise
-    },
-  );
-
-  // 3️⃣ Update Payment and Order
-  const updatedPayment = await prisma.payment.update({
-    where: { id: paymentId },
-    data: {
-      paymentStatus: "REFUNDED",
-      refundId: refund.id,
-    },
-  });
-
-  if (payment.orderId) {
-    await prisma.order.update({
-      where: { id: payment.orderId },
-      data: {
-        status: "REFUNDED",
-        refundId: refund.id,
-      },
-    });
-  }
-
-  // 4️⃣ Optionally delete enrollment
-  await prisma.enrollment.deleteMany({
-    where: {
-      userId: payment.userId,
-      courseId: payment.courseId,
-    },
-  });
-
-  return updatedPayment;
+  const provider = getPaymentProvider(payment.gateway as PaymentGatewayName);
+  const refund = await provider.createRefund(payment.gatewayPaymentId, toMinorUnits(payment.amount));
+  // Final refund state and access revocation are applied by refund.processed webhook.
+  return { ...refund, paymentId: payment.id, status: refund.status };
 };

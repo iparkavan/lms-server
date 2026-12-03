@@ -14,6 +14,7 @@ import courseRoutes from "./routes/course.route.js";
 import { isAuthenticated } from "./middlewares/isAuthenticated.middleware.js";
 import userRoutes from "./routes/user.routes.js";
 import paymentRoutes from "./routes/payment.route.js";
+import { razorpayWebhookController } from "./controllers/payment.controller.js";
 import enrollmentRoutes from "./routes/enrollment.route.js";
 import contactUsRoute from "./routes/contact-us.route.js";
 import profileSetupRoutes from "./routes/profile-setup.route.js";
@@ -54,6 +55,13 @@ app.use(
 );
 
 app.use(cookieParser());
+
+// Keep the raw body available for Razorpay HMAC validation; webhooks are public.
+app.post(
+  `${config.BASE_PATH}/payment/webhook`,
+  express.raw({ type: "application/json" }),
+  razorpayWebhookController,
+);
 
 // ✅ Body parsers
 app.use(express.json());

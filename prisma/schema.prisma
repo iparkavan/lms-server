@@ -311,7 +311,7 @@ model Order {
 
 model WebhookLog {
   id        String   @id @default(cuid())
-  eventId   String?
+  eventId   String?  @unique
   payload   Json
   createdAt DateTime @default(now())
 }

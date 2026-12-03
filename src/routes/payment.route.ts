@@ -1,19 +1,13 @@
-import express, { Router } from "express";
+import { Router } from "express";
 import {
   createRazorpayOrderController,
-  razorpayWebhookController,
-  verifyRazorpayPaymentController,
+  verifyPaymentController,
 } from "../controllers/payment.controller.js";
 
 const paymentRoutes = Router();
 
 paymentRoutes.post("/initiate", createRazorpayOrderController);
-paymentRoutes.post("/verify", verifyRazorpayPaymentController);
-paymentRoutes.post(
-  "/webhook",
-  express.raw({ type: "application/json" }),
-  razorpayWebhookController,
-);
+paymentRoutes.post("/verify", verifyPaymentController);
 // paymentRoutes.post("/refund", handleRefundController);
 
 // // ADMIN PAYMENTS CONTROLLERS

@@ -105,3 +105,15 @@ docker run -d \
  lms-server
 
 docker logs -f lms-server-container -->
+
+## Razorpay payments
+
+The active checkout API is mounted at `/api/payment`:
+
+- `POST /initiate` creates a server-priced order and returns the provider checkout data.
+- `POST /verify` verifies the checkout signature and captured payment before enrolling the student.
+- `POST /webhook` accepts Razorpay webhooks without user authentication. It must receive the original request body for signature validation.
+
+Set `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, and `RAZORPAY_WEBHOOK_SECRET` in the server environment. In the Razorpay Dashboard, configure the webhook URL as `https://<your-api-host>/api/payment/webhook`, use the same webhook secret, and subscribe to `payment.captured`, `payment.failed`, `order.paid`, and `refund.processed`.
+
+Deploy database migrations before deploying the webhook handler so the unique webhook event ID constraint is present. Razorpay redelivers events, so keep the event ID unique constraint in place.

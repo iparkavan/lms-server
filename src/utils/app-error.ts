@@ -60,6 +60,12 @@ export class BadRequestException extends AppError {
   }
 }
 
+export class ConflictException extends AppError {
+  constructor(message = "The request conflicts with the current resource state") {
+    super(message, HTTPSTATUS.CONFLICT);
+  }
+}
+
 export class UnauthorizedException extends AppError {
   constructor(message = "Unauthorized Access", errorCode?: ErrorCodeEnumType) {
     super(

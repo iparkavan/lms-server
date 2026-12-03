@@ -6,25 +6,43 @@ import { HTTPSTATUS } from "../config/http.config.js";
 import {
   createPaymentService,
   handleRazorpayWebhookService,
-  verifyRazorpayPaymentService,
+  verifyPaymentService,
 } from "../services/payment.service.js";
+import { BadRequestException, UnauthorizedException } from "../utils/app-error.js";
+import { PaymentGatewayName } from "../services/payment-providers/payment-provider.js";
 
 // 1️⃣ Create Order
 export const createRazorpayOrderController = asyncHandler(
   async (req: Request, res: Response) => {
     const userId = req.user?.id;
     const { courseId, gateway } = req.body;
+    if (!userId) throw new UnauthorizedException();
+    if (typeof courseId !== "string" || !courseId.trim()) {
+      throw new BadRequestException("courseId is required");
+    }
+    if (!["RAZORPAY", "STRIPE", "PAYPAL"].includes(gateway)) {
+      throw new BadRequestException("A supported payment gateway is required");
+    }
 
-    const data = await createPaymentService(userId!, courseId, gateway);
+    const data = await createPaymentService(userId, courseId, gateway as PaymentGatewayName);
 
     res.status(HTTPSTATUS.CREATED).json(data);
   },
 );
 
 // 2️⃣ Verify Payment
-export const verifyRazorpayPaymentController = asyncHandler(
+export const verifyPaymentController = asyncHandler(
   async (req: Request, res: Response) => {
-    const data = await verifyRazorpayPaymentService(req.body);
+    const userId = req.user?.id;
+    if (!userId) throw new UnauthorizedException();
+    const { gateway, response } = req.body;
+    if (!["RAZORPAY", "STRIPE", "PAYPAL"].includes(gateway)) {
+      throw new BadRequestException("A supported payment gateway is required");
+    }
+    if (!response || typeof response !== "object") {
+      throw new BadRequestException("Checkout response is required");
+    }
+    const data = await verifyPaymentService(userId, gateway as PaymentGatewayName, response);
     res.status(HTTPSTATUS.OK).json({
       success: true,
       message: "Payment verified and enrollment completed",
@@ -37,9 +55,9 @@ export const razorpayWebhookController = asyncHandler(
   async (req: Request, res: Response) => {
     const signature = req.headers["x-razorpay-signature"] as string;
     const rawBody = req.body; // express.raw() required
-
-    await handleRazorpayWebhookService(rawBody, signature);
-    res.status(200).send("Webhook handled");
+    const eventId = req.headers["x-razorpay-event-id"] as string | undefined;
+    const result = await handleRazorpayWebhookService(rawBody, signature, eventId);
+    res.status(200).json(result);
   },
 );
 
