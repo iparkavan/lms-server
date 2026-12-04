@@ -99,7 +99,12 @@ export const updateCourseService = async (
       learningObjectives: data.learningObjectives,
       prerequisites: data.prerequisites,
       targetAudience: data.targetAudience,
-      status: "DRAFT",
+      // Older autosaves incorrectly demoted published courses to DRAFT.
+      // Restore that inconsistent state while preserving all other statuses.
+      status:
+        existingCourse.published && existingCourse.status === "DRAFT"
+          ? "PUBLISHED"
+          : existingCourse.status,
     },
   });
   return { course };

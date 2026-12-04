@@ -11,6 +11,7 @@ import cookieParser from "cookie-parser";
 import { errorHandler } from "./middlewares/errorHandler.middleware.js";
 import "./config/passport.config.js";
 import courseRoutes from "./routes/course.route.js";
+import categoryRoutes from "./routes/category.route.js";
 import { isAuthenticated } from "./middlewares/isAuthenticated.middleware.js";
 import userRoutes from "./routes/user.routes.js";
 import paymentRoutes from "./routes/payment.route.js";
@@ -112,6 +113,7 @@ app.use(
 app.use(`${config.BASE_PATH}/user`, isAuthenticated, userRoutes);
 
 app.use(`${config.BASE_PATH}/courses`, courseRoutes);
+app.use(`${config.BASE_PATH}/categories`, categoryRoutes);
 
 app.use(
   `${config.BASE_PATH}/instructor`,

@@ -28,7 +28,11 @@ courseRoutes.get(
   getAllCoursesController,
 );
 
-courseRoutes.get("/get-instructor-courses", getInstructorOnlyCoursesController);
+courseRoutes.get(
+  "/get-instructor-courses",
+  isAuthenticated,
+  getInstructorOnlyCoursesController,
+);
 
 courseRoutes.get("/:slug", getCourseController);
 

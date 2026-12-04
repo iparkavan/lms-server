@@ -5,27 +5,107 @@ import { CourseLevel } from "../generated/prisma/enums.js";
 import slugify from "slugify";
 import { Prisma } from "../generated/prisma/client.js";
 
-export const getAllCoursesService = async () => {
-  return prisma.course.findMany({
-    where: {
-      published: true,
-      status: "PUBLISHED",
-    },
+export type CourseSortBy = "popular" | "rating" | "newest" | "price-asc" | "price-desc";
+
+export interface CourseCatalogQuery {
+  page: number;
+  pageSize: number;
+  search?: string;
+  category?: string;
+  level?: CourseLevel;
+  minPrice?: number;
+  maxPrice?: number;
+  sortBy: CourseSortBy;
+}
+
+const courseCatalogInclude = {
+  category: true,
+  instructor: {
     include: {
-      category: true,
-      instructor: {
-        include: {
-          user: { select: { id: true, name: true, email: true } },
-        },
-      },
-      _count: {
-        select: {
-          reviews: true,
-          enrollments: true,
-        },
-      },
+      user: { select: { id: true, name: true, email: true } },
     },
-  });
+  },
+  _count: {
+    select: {
+      reviews: true,
+      enrollments: true,
+    },
+  },
+} satisfies Prisma.CourseInclude;
+
+export const getAllCoursesService = async (query: CourseCatalogQuery) => {
+  const where: Prisma.CourseWhereInput = {
+    published: true,
+    status: "PUBLISHED",
+  };
+
+  if (query.search) {
+    where.OR = [
+      { title: { contains: query.search, mode: "insensitive" } },
+      { subtitle: { contains: query.search, mode: "insensitive" } },
+      { description: { contains: query.search, mode: "insensitive" } },
+      {
+        instructor: {
+          user: { name: { contains: query.search, mode: "insensitive" } },
+        },
+      },
+    ];
+  }
+  if (query.category) {
+    where.category = {
+      OR: [
+        { id: query.category },
+        { slug: query.category },
+        { name: { equals: query.category, mode: "insensitive" } },
+      ],
+    };
+  }
+  if (query.level) where.level = query.level;
+  if (query.minPrice !== undefined || query.maxPrice !== undefined) {
+    where.price = {
+      ...(query.minPrice !== undefined ? { gte: query.minPrice } : {}),
+      ...(query.maxPrice !== undefined ? { lte: query.maxPrice } : {}),
+    };
+  }
+
+  const orderBy: Prisma.CourseOrderByWithRelationInput[] = (() => {
+    switch (query.sortBy) {
+      case "rating":
+        return [{ instructor: { rating: "desc" } }, { createdAt: "desc" }];
+      case "newest":
+        return [{ createdAt: "desc" }];
+      case "price-asc":
+        return [{ price: "asc" }, { createdAt: "desc" }];
+      case "price-desc":
+        return [{ price: "desc" }, { createdAt: "desc" }];
+      default:
+        return [{ enrollments: { _count: "desc" } }, { createdAt: "desc" }];
+    }
+  })();
+
+  const [courses, totalItems] = await Promise.all([
+    prisma.course.findMany({
+      where,
+      include: courseCatalogInclude,
+      orderBy,
+      skip: (query.page - 1) * query.pageSize,
+      take: query.pageSize,
+    }),
+    prisma.course.count({ where }),
+  ]);
+  const totalPages = Math.ceil(totalItems / query.pageSize);
+
+  return {
+    courses,
+    pagination: {
+      currentPage: query.page,
+      pageSize: query.pageSize,
+      totalItems,
+      totalPages,
+      hasNextPage: query.page < totalPages,
+      hasPreviousPage: query.page > 1 && totalPages > 0,
+    },
+  };
 };
 
 export const saveCompleteCourseService = async (
@@ -112,8 +192,8 @@ export const saveCompleteCourseService = async (
 };
 
 export const getCourseService = async (slug: string) => {
-  const course = await prisma.course.findUnique({
-    where: { slug },
+  const course = await prisma.course.findFirst({
+    where: { slug, published: true, status: "PUBLISHED" },
     include: {
       instructor: {
         include: {
@@ -172,10 +252,14 @@ export const validateBeforePublish = async (courseId: string) => {
 
 // INSTRUCTOR COURSE SERVICE
 export const getInstructorOnlyCoursesService = async (instructorId: string) => {
+  const instructor = await prisma.instructorProfile.findUnique({
+    where: { userId: instructorId },
+    select: { id: true },
+  });
+  if (!instructor) return [];
+
   const courses = await prisma.course.findMany({
-    where: {
-      instructorId,
-    },
+    where: { instructorId: instructor.id },
   });
 
   return courses;

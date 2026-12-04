@@ -18,8 +18,8 @@ export const isAuthenticated = (
     }
 
     // ✅ 2. Fallback to cookies (browser, SSR)
-    if (!token && req.cookies?.token) {
-      token = req.cookies.token;
+    if (!token && req.cookies) {
+      token = req.cookies.token || req.cookies.access_token;
     }
 
     if (!token) {
