@@ -24,6 +24,7 @@ import cloudinaryRoutes from "./routes/cloudinary-uploads.route.js";
 // import lectureRoutes from "./routes/lecture.route";
 import { config } from "./config/app.config.js";
 import instructorCourseRoutes from "./routes/instructor-course.route.js";
+import adminAuthRoutes from "./routes/admin-auth.route.js";
 import { errorMiddleware } from "./middlewares/error.middleware.js";
 // import lectureRoutes from "./routes/lecture.route";
 
@@ -114,6 +115,7 @@ app.use(`${config.BASE_PATH}/user`, isAuthenticated, userRoutes);
 
 app.use(`${config.BASE_PATH}/courses`, courseRoutes);
 app.use(`${config.BASE_PATH}/categories`, categoryRoutes);
+app.use(`${config.BASE_PATH}/admin/auth`, adminAuthRoutes);
 
 app.use(
   `${config.BASE_PATH}/instructor`,

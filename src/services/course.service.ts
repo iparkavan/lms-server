@@ -36,7 +36,7 @@ const courseCatalogInclude = {
 export const getAllCoursesService = async (query: CourseCatalogQuery) => {
   const where: Prisma.CourseWhereInput = {
     published: true,
-    status: "PUBLISHED",
+    status: { in: ["APPROVED", "PUBLISHED"] },
   };
 
   if (query.search) {
@@ -193,7 +193,7 @@ export const saveCompleteCourseService = async (
 
 export const getCourseService = async (slug: string) => {
   const course = await prisma.course.findFirst({
-    where: { slug, published: true, status: "PUBLISHED" },
+    where: { slug, published: true, status: { in: ["APPROVED", "PUBLISHED"] } },
     include: {
       instructor: {
         include: {

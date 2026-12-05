@@ -24,6 +24,17 @@ export const loginSchema = z.object({
   email: z.string().email(),
 });
 
+export const adminLoginSchema = z.object({
+  email: z.string().trim().email().max(225),
+  password: z.string().min(1).max(128),
+});
+
+export const adminSignupSchema = z.object({
+  name: z.string().trim().min(1).max(225),
+  email: z.string().trim().email().max(225),
+  password: z.string().min(12).max(72),
+});
+
 export const verifyUserSchema = z.object({
   email: eamilSchema,
   name: z.string().min(1).max(225).optional(),

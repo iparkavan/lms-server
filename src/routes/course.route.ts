@@ -10,6 +10,11 @@ import {
   getInstructorOnlyCoursesController,
   saveCourseController,
 } from "../controllers/course.controller.js";
+import { requireAdmin } from "../middlewares/requireAdmin.middleware.js";
+import {
+  approveCourseController,
+  getCourseReviewQueueController,
+} from "../controllers/course-review.controller.js";
 
 const courseRoutes = Router();
 
@@ -29,39 +34,24 @@ courseRoutes.get(
 );
 
 courseRoutes.get(
+  "/admin/review-queue",
+  isAuthenticated,
+  requireAdmin,
+  getCourseReviewQueueController,
+);
+courseRoutes.post(
+  "/admin/:courseId/approve",
+  isAuthenticated,
+  requireAdmin,
+  approveCourseController,
+);
+
+courseRoutes.get(
   "/get-instructor-courses",
   isAuthenticated,
   getInstructorOnlyCoursesController,
 );
 
 courseRoutes.get("/:slug", getCourseController);
-
-// courseRoutes.get(
-//   "/:courseId",
-//   isAuthenticated,
-//   requirePermission(PermissionType.UPDATE_COURSE),
-//   getCourseByIdController,
-// );
-
-// courseRoutes.put(
-//   "/:id",
-//   isAuthenticated,
-//   requirePermission(PermissionType.UPDATE_COURSE),
-//   controller.updateCourse,
-// );
-// courseRoutes.patch(
-//   "/:id/publish",
-//   isAuthenticated,
-//   requirePermission(PermissionType.UPDATE_COURSE),
-//   controller.publishCourse,
-// );
-// courseRoutes.delete(
-//   "/:id",
-//   isAuthenticated,
-//   requirePermission(PermissionType.DELETE_COURSE),
-//   controller.deleteCourse,
-// );
-
-// INSTRUCTOR COURSE ROUTES
 
 export default courseRoutes;

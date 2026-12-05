@@ -19,6 +19,7 @@ import {
   instructorDeleteLectureController,
   instructorUpdateLectureController,
 } from "../controllers/instructor-lecture.controller.js";
+import { submitCourseForReviewController } from "../controllers/course-review.controller.js";
 
 const instructorCourseRoutes = Router();
 
@@ -32,6 +33,12 @@ instructorCourseRoutes.put(
   `/courses/update-course/:courseId`,
   requirePermission(PermissionType.UPDATE_COURSE),
   updateCourseController,
+);
+
+instructorCourseRoutes.post(
+  "/courses/:courseId/submit-review",
+  requirePermission(PermissionType.UPDATE_COURSE),
+  submitCourseForReviewController,
 );
 
 instructorCourseRoutes.get(
