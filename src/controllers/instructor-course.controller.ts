@@ -5,6 +5,7 @@ import {
   createCourseService,
   deleteCourseByIdService,
   getCourseByIdService,
+  submitCourseForReviewService,
   updateCourseService,
 } from "../services/instructor-course.service.js";
 import { NotFoundException } from "../utils/app-error.js";
@@ -85,6 +86,22 @@ export const deleteCloudinaryImageController = asyncHandler(
 
     res.status(200).json({
       success: true,
+    });
+  },
+);
+
+export const submitCourseForReviewController = asyncHandler(
+  async (req, res) => {
+    const courseId = req.params.courseId;
+    if (!courseId || Array.isArray(courseId)) {
+      throw new NotFoundException("Course not found");
+    }
+
+    const course = await submitCourseForReviewService(courseId, req.user!.id);
+
+    res.status(HTTPSTATUS.OK).json({
+      message: "Course submitted for admin review",
+      course,
     });
   },
 );

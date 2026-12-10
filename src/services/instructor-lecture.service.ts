@@ -54,7 +54,7 @@ export const instructorUpdateLectureService = async ({
   }
 
   // video update
-  if (body.content?.video) {
+  if (body.content?.video?.url) {
     data.video = {
       upsert: {
         create: {

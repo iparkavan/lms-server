@@ -1,20 +1,20 @@
-import { RoleType } from "@prisma/client";
 import "express";
-import "express-session";
+import type { RoleType } from "../generated/prisma/enums.js";
+
+export interface GoogleOAuthState {
+  mode: "STUDENT" | "INSTRUCTOR";
+  redir?: string;
+  frontendOrigin?: string;
+}
 
 declare module "express-serve-static-core" {
   interface Request {
     user?: {
       id: string;
-      email: string;
+      email: string | null;
       name: string;
       role: RoleType;
     };
-  }
-}
-
-declare module "express-session" {
-  interface SessionData {
-    oauthIntent?: RoleType;
+    oauthState?: GoogleOAuthState;
   }
 }

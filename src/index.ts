@@ -5,7 +5,6 @@ dotenv.config();
 import express from "express";
 import cors from "cors";
 import authRoutes from "./routes/auth.route.js";
-import session from "express-session";
 import passport from "passport";
 import cookieParser from "cookie-parser";
 import { errorHandler } from "./middlewares/errorHandler.middleware.js";
@@ -25,14 +24,19 @@ import cloudinaryRoutes from "./routes/cloudinary-uploads.route.js";
 import { config } from "./config/app.config.js";
 import instructorCourseRoutes from "./routes/instructor-course.route.js";
 import adminAuthRoutes from "./routes/admin-auth.route.js";
+import adminCourseRoutes from "./routes/admin-course.route.js";
+import { requireAdmin } from "./middlewares/requireAdmin.middleware.js";
 import { errorMiddleware } from "./middlewares/error.middleware.js";
 // import lectureRoutes from "./routes/lecture.route";
 
 console.log("🔥 NEW CODE RUNNING 🔥");
 
 const app = express();
+app.set("trust proxy", 1);
 
-const allowedOrigins = [config.LOCAL_FRONTEND_ORIGIN, config.FRONTEND_ORIGIN];
+const allowedOrigins = [config.LOCAL_FRONTEND_ORIGIN, config.FRONTEND_ORIGIN]
+  .map((origin) => origin.replace(/\/+$/, ""))
+  .filter(Boolean);
 
 // app.use(
 //   cors({
@@ -69,29 +73,6 @@ app.post(
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 
-const sessionSecret =
-  process.env.SESSION_SECRET ??
-  (config.NODE_ENV === "development"
-    ? "learnify-local-session-secret"
-    : undefined);
-
-if (!sessionSecret) {
-  throw new Error("SESSION_SECRET is missing from environment variables");
-}
-
-app.use(
-  session({
-    secret: sessionSecret,
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-      httpOnly: true,
-      secure: config.NODE_ENV === "production",
-      sameSite: config.NODE_ENV === "production" ? "none" : "lax",
-    },
-  }),
-);
-
 // ✅ Passport initialization
 app.use(passport.initialize());
 
@@ -116,6 +97,12 @@ app.use(`${config.BASE_PATH}/user`, isAuthenticated, userRoutes);
 app.use(`${config.BASE_PATH}/courses`, courseRoutes);
 app.use(`${config.BASE_PATH}/categories`, categoryRoutes);
 app.use(`${config.BASE_PATH}/admin/auth`, adminAuthRoutes);
+app.use(
+  `${config.BASE_PATH}/admin/courses`,
+  isAuthenticated,
+  requireAdmin,
+  adminCourseRoutes,
+);
 
 app.use(
   `${config.BASE_PATH}/instructor`,

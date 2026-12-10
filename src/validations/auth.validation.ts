@@ -49,4 +49,9 @@ export const verifyUserSchema = z.object({
   }),
 });
 
+export const googleOneTapSchema = z.object({
+  credential: z.string().min(1, "Google credential token is required"),
+  mode: z.enum(["STUDENT", "INSTRUCTOR"]).optional(),
+});
+
 export type studentSignUpSchemaType = z.infer<typeof studentSignUpSchema>;

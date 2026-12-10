@@ -2,6 +2,7 @@ import slugify from "slugify";
 import { prisma } from "../lib/schema.js";
 import { UpdateCourseType } from "../validations/course.validation.js";
 import {
+  BadRequestException,
   NotFoundException,
   UnauthorizedException,
 } from "../utils/app-error.js";
@@ -178,5 +179,57 @@ export const deleteCourseByIdService = async (courseId: string) => {
     where: {
       id: courseId,
     },
+  });
+};
+
+export const submitCourseForReviewService = async (
+  courseId: string,
+  userId: string,
+) => {
+  const instructor = await prisma.instructorProfile.findUnique({
+    where: { userId },
+    select: { id: true },
+  });
+  if (!instructor) {
+    throw new UnauthorizedException("Instructor profile not found");
+  }
+
+  const course = await prisma.course.findUnique({
+    where: { id: courseId },
+    include: { sections: { include: { lectures: true } } },
+  });
+  if (!course) {
+    throw new NotFoundException("Course not found");
+  }
+  if (course.instructorId !== instructor.id) {
+    throw new UnauthorizedException("You cannot submit this course");
+  }
+  if (course.status === "PENDING_REVIEW") {
+    throw new BadRequestException("This course is already awaiting review");
+  }
+  if (course.status === "APPROVED" || course.status === "PUBLISHED") {
+    throw new BadRequestException("This course is already approved");
+  }
+  if (
+    course.title.trim().length < 5 ||
+    course.description.trim().length < 20 ||
+    !course.categoryId
+  ) {
+    throw new BadRequestException(
+      "Complete the course title, description, and category before submitting",
+    );
+  }
+  if (
+    !course.sections.length ||
+    !course.sections.some((section) => section.lectures.length > 0)
+  ) {
+    throw new BadRequestException(
+      "Add at least one section and lecture before submitting",
+    );
+  }
+
+  return prisma.course.update({
+    where: { id: course.id },
+    data: { status: "PENDING_REVIEW", published: false },
   });
 };

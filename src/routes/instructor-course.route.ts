@@ -6,6 +6,7 @@ import {
   deleteCloudinaryImageController,
   deleteCourseByIdController,
   getCourseByIdController,
+  submitCourseForReviewController,
   updateCourseController,
 } from "../controllers/instructor-course.controller.js";
 import {
@@ -19,7 +20,6 @@ import {
   instructorDeleteLectureController,
   instructorUpdateLectureController,
 } from "../controllers/instructor-lecture.controller.js";
-import { submitCourseForReviewController } from "../controllers/course-review.controller.js";
 
 const instructorCourseRoutes = Router();
 

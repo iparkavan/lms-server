@@ -88,7 +88,13 @@ export const CourseSchema = z.object({
   }),
 });
 
+export const adminReviewCourseSchema = z.object({
+  status: z.enum(["APPROVED", "REJECTED"]),
+  notes: z.string().trim().max(2000).optional(),
+});
+
 export type FullCourseData = z.infer<typeof CourseSchema>;
 
 export type CreateCourseType = z.infer<typeof createCourseSchema>;
 export type UpdateCourseType = z.infer<typeof updateCourseSchema>;
+export type AdminReviewCourseType = z.infer<typeof adminReviewCourseSchema>;

@@ -3,10 +3,13 @@
 // import { prisma } from "../lib/schema";
 // import { ProviderType, RoleType } from "../generated/prisma/enums";
 
+import { createRemoteJWKSet, jwtVerify } from "jose";
 import { Prisma } from "../generated/prisma/client.js";
 import { ProviderType, RoleType } from "../generated/prisma/enums.js";
 import { prisma } from "../lib/schema.js";
 import { signJwt } from "../utils/jwt.js";
+import { config } from "../config/app.config.js";
+import { BadRequestException, UnauthorizedException } from "../utils/app-error.js";
 
 // const prisma = new PrismaClient();
 
@@ -19,6 +22,21 @@ export interface AuthInput {
   accessToken?: string | null;
   refreshToken?: string | null;
 }
+
+const sanitizeUser = <T extends { password?: string | null }>(user: T) => {
+  const { password: _password, ...safeUser } = user;
+  return safeUser;
+};
+
+const deriveProfileCompletion = (user: {
+  role: RoleType;
+  studentProfile?: unknown | null;
+  instructorProfile?: unknown | null;
+}) => {
+  if (user.role === RoleType.STUDENT) return !!user.studentProfile;
+  if (user.role === RoleType.INSTRUCTOR) return !!user.instructorProfile;
+  return true; // ADMIN
+};
 
 export const signInOrCreateUser = async (data: AuthInput) => {
   const {
@@ -35,68 +53,77 @@ export const signInOrCreateUser = async (data: AuthInput) => {
     provider === "EMAIL" ? ProviderType.EMAIL : provider;
 
   return await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-    // 1️⃣ Check if user already exists
-    let user = await tx.user.findUnique({
-      where: { email },
+    // 1️⃣ For OAuth providers, check if this provider account is already linked
+    if (normalizedProvider !== ProviderType.EMAIL) {
+      const existingOAuthAccount = await tx.account.findUnique({
+        where: {
+          provider_providerAccountId: {
+            provider: normalizedProvider,
+            providerAccountId,
+          },
+        },
+        include: {
+          user: {
+            include: {
+              studentProfile: true,
+              instructorProfile: true,
+            },
+          },
+        },
+      });
+
+      if (existingOAuthAccount?.user) {
+        if (accessToken !== undefined || refreshToken !== undefined) {
+          await tx.account.update({
+            where: { id: existingOAuthAccount.id },
+            data: {
+              ...(accessToken !== undefined ? { accessToken } : {}),
+              ...(refreshToken ? { refreshToken } : {}),
+            },
+          });
+        }
+
+        const existingUser = existingOAuthAccount.user;
+        const token = signJwt({
+          id: existingUser.id,
+          name: existingUser.name,
+          email: existingUser.email || email,
+          role: existingUser.role,
+        });
+
+        return {
+          message: "User logged in successfully",
+          user: sanitizeUser(existingUser),
+          isProfileComplete: deriveProfileCompletion(existingUser),
+          token,
+        };
+      }
+    }
+
+    // 2️⃣ Check if user already exists by email (case-insensitive)
+    const user = await tx.user.findFirst({
+      where: {
+        email: {
+          equals: email,
+          mode: "insensitive",
+        },
+      },
       include: {
         studentProfile: true,
         instructorProfile: true,
       },
     });
 
-    // Helper: derive profile completion
-    const deriveProfileCompletion = (user: any) => {
-      if (user.role === RoleType.STUDENT) return !!user.profile;
-      if (user.role === RoleType.INSTRUCTOR) return !!user.instructorProfile;
-      return true; // ADMIN
-    };
-
-    // 2️⃣ If user exists
+    // 3️⃣ If user exists, link provider account if needed and sign in
     if (user) {
-      // a) Email OTP login
-      if (normalizedProvider === ProviderType.EMAIL) {
-        const existingEmailAccount = await tx.account.findUnique({
-          where: {
-            provider_providerAccountId: {
-              provider: ProviderType.EMAIL,
-              providerAccountId: email,
-            },
-          },
-        });
+      const accountProviderId =
+        normalizedProvider === ProviderType.EMAIL ? email : providerAccountId;
 
-        if (!existingEmailAccount) {
-          await tx.account.create({
-            data: {
-              userId: user.id,
-              provider: ProviderType.EMAIL,
-              providerAccountId: email,
-              accessToken: null,
-              refreshToken: null,
-            },
-          });
-        }
-
-        const token = signJwt({
-          id: user.id,
-          name: user.name,
-          email: user.email!,
-          role: user.role,
-        });
-
-        return {
-          message: "User logged in successfully",
-          user,
-          isProfileComplete: deriveProfileCompletion(user),
-          token,
-        };
-      }
-
-      // b) OAuth login (Google)
       const existingAccount = await tx.account.findUnique({
         where: {
           provider_providerAccountId: {
             provider: normalizedProvider,
-            providerAccountId,
+            providerAccountId: accountProviderId,
           },
         },
       });
@@ -106,9 +133,22 @@ export const signInOrCreateUser = async (data: AuthInput) => {
           data: {
             userId: user.id,
             provider: normalizedProvider,
-            providerAccountId,
-            accessToken,
-            refreshToken,
+            providerAccountId: accountProviderId,
+            accessToken:
+              normalizedProvider === ProviderType.EMAIL ? null : accessToken,
+            refreshToken:
+              normalizedProvider === ProviderType.EMAIL ? null : refreshToken,
+          },
+        });
+      } else if (
+        normalizedProvider !== ProviderType.EMAIL &&
+        (accessToken !== undefined || refreshToken !== undefined)
+      ) {
+        await tx.account.update({
+          where: { id: existingAccount.id },
+          data: {
+            ...(accessToken !== undefined ? { accessToken } : {}),
+            ...(refreshToken ? { refreshToken } : {}),
           },
         });
       }
@@ -122,13 +162,13 @@ export const signInOrCreateUser = async (data: AuthInput) => {
 
       return {
         message: "User logged in successfully",
-        user,
+        user: sanitizeUser(user),
         isProfileComplete: deriveProfileCompletion(user),
         token,
       };
     }
 
-    // 3️⃣ If user does NOT exist → create new user
+    // 4️⃣ If user does NOT exist → create new user
     const newUser = await tx.user.create({
       data: {
         email,
@@ -138,7 +178,7 @@ export const signInOrCreateUser = async (data: AuthInput) => {
       },
     });
 
-    // 4️⃣ Create account for provider
+    // 5️⃣ Create account for provider
     await tx.account.create({
       data: {
         userId: newUser.id,
@@ -152,16 +192,23 @@ export const signInOrCreateUser = async (data: AuthInput) => {
       },
     });
 
-    // 5️⃣ Create InstructorProfile if userType = INSTRUCTOR
-    if (userType === "INSTRUCTOR") {
-      await tx.instructorProfile.create({
-        data: {
-          userId: newUser.id,
-        },
-      });
-    }
+    // 6️⃣ Create InstructorProfile if userType = INSTRUCTOR
+    const instructorProfile =
+      userType === "INSTRUCTOR"
+        ? await tx.instructorProfile.create({
+            data: {
+              userId: newUser.id,
+            },
+          })
+        : null;
 
-    // 6️⃣ Sign JWT token
+    const userWithProfiles = {
+      ...newUser,
+      studentProfile: null,
+      instructorProfile,
+    };
+
+    // 7️⃣ Sign JWT token
     const token = signJwt({
       id: newUser.id,
       name: newUser.name,
@@ -171,8 +218,8 @@ export const signInOrCreateUser = async (data: AuthInput) => {
 
     return {
       message: "User registered successfully",
-      user: newUser,
-      isProfileComplete: deriveProfileCompletion(newUser),
+      user: sanitizeUser(userWithProfiles),
+      isProfileComplete: deriveProfileCompletion(userWithProfiles),
       token,
     };
   });
@@ -205,11 +252,31 @@ export const handleGoogleAuth = async (
   refreshToken: string,
   type: "STUDENT" | "INSTRUCTOR" = "STUDENT",
 ) => {
-  const email = profile.emails?.[0]?.value;
-  const name = profile.displayName;
-  const googleId = profile.id;
+  const primaryEmail = profile.emails?.[0];
+  const email = primaryEmail?.value?.trim().toLowerCase();
+  const isEmailVerified =
+    primaryEmail?.verified ?? profile._json?.email_verified;
 
-  if (!email) throw new Error("Google account has no email");
+  if (!email) {
+    throw new Error("Google account has no email");
+  }
+
+  if (isEmailVerified === false) {
+    throw new Error("Google account email is not verified");
+  }
+
+  const googleId = profile.id;
+  if (!googleId) {
+    throw new Error("Google account profile id is missing");
+  }
+
+  const name =
+    profile.displayName?.trim() ||
+    [profile.name?.givenName, profile.name?.familyName]
+      .filter(Boolean)
+      .join(" ")
+      .trim() ||
+    email.split("@")[0];
 
   return await signInOrCreateUser({
     email,
@@ -218,6 +285,67 @@ export const handleGoogleAuth = async (
     providerAccountId: googleId,
     accessToken,
     refreshToken,
+    userType: type,
+  });
+};
+
+const googleJwks = createRemoteJWKSet(
+  new URL("https://www.googleapis.com/oauth2/v3/certs"),
+);
+
+export const handleGoogleOneTapAuth = async (
+  credential: string,
+  type: "STUDENT" | "INSTRUCTOR" = "STUDENT",
+) => {
+  if (!config.GOOGLE_CLIENT_ID) {
+    throw new Error("GOOGLE_CLIENT_ID is missing from environment variables");
+  }
+
+  let payload: {
+    sub?: string;
+    email?: string;
+    email_verified?: boolean;
+    name?: string;
+    given_name?: string;
+    family_name?: string;
+  };
+
+  try {
+    const verified = await jwtVerify(credential, googleJwks, {
+      issuer: ["https://accounts.google.com", "accounts.google.com"],
+      audience: config.GOOGLE_CLIENT_ID,
+    });
+    payload = verified.payload as typeof payload;
+  } catch {
+    throw new UnauthorizedException("Invalid or expired Google credential");
+  }
+
+  const email = payload.email?.trim().toLowerCase();
+  if (!email) {
+    throw new BadRequestException("Google account has no email");
+  }
+
+  if (payload.email_verified !== true) {
+    throw new BadRequestException("Google account email is not verified");
+  }
+
+  if (!payload.sub) {
+    throw new BadRequestException("Google account profile id is missing");
+  }
+
+  const name =
+    payload.name?.trim() ||
+    [payload.given_name, payload.family_name]
+      .filter(Boolean)
+      .join(" ")
+      .trim() ||
+    email.split("@")[0];
+
+  return await signInOrCreateUser({
+    email,
+    name,
+    provider: ProviderType.GOOGLE,
+    providerAccountId: payload.sub,
     userType: type,
   });
 };
